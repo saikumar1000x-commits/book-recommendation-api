@@ -1,0 +1,14 @@
+from fastapi import FastApi, HTTPException
+from pydantic import BaseModel
+from typing import List
+import pandas as pd
+import numpy as np
+from scipy.sparse import csr_matrix
+from sklearn.neighbors import NearestNeighbors
+
+
+app= FastApi(
+      title="Book Recommention Engine API", 
+      description="Collabrative RestAPI using space matrix& Cosine KNN", 
+      version="1.0.0"
+) 
