@@ -12,3 +12,76 @@ app= FastApi(
       description="Collabrative RestAPI using space matrix& Cosine KNN", 
       version="1.0.0"
 ) 
+
+
+class RecommentionResponse(BaseModel):
+   queried_book= str, 
+   recommentions= List[dict]
+
+
+class BookRecommender():
+    def __init__(self):
+        self.model = Nearestneighbors(metric="cosine",algorithm="brute",n_neighbors=6) 
+        self.book_user_matrix= None
+        self.book_title= []
+        self.__initialize_data() 
+   
+    def __initialize_data(self):
+        """Create sample user rating and convert to the csr matrix."""
+       Data= {
+          "user_id" : [1,1,1,2,2,3,3,3,4 4,5,5,5]
+          "book_title":["Dune","Neuromancer","Foundation",
+ "Dune","Foundation",
+ "Pride and Prejudice","Jane  Eyre","Wuthering Heights",
+ "Pride and Prejudice","Wuthering Heights",
+ "Atomic Habits","Deep Work","The Pragmatic Progmmer",
+"Deep Work","The Pragmatic Progmmer"
+]
+          "rating":[5,4,5,5,4,5,4,5,5,4,4,5]
+      }
+      df = pd.DataFrame(data) 
+      # pivot of User matrix to Sparse mstrix
+      pivot_table = df.pivot_table(
+        index="book_title", columns="user_id",values="rating"
+      ).fillna(0) 
+   
+      self.book_titles =list(pivot_table.index
+      self.book_user_matrix =csr_matrix(pivot_table.values) 
+      self.model.fit(self.book_user_matrix) 
+   
+    def Recommend(self, book_title:str, top_k: int= 3) -> List[dist]:
+       title_map = {t.lower(): idx for idx, t in enumerate(self.book_titles)}
+        key = book_title.strip().lower()
+
+        if key not in title_map:
+            raise ValueError(f"Book '{book_title}' not found. Available: {self.book_titles}")
+
+        book_idx = title_map[key]
+        n_neighbors = min(top_k + 1, len(self.book_titles))
+        distances, indices = self.model.kneighbors(
+            self.book_user_matrix[book_idx], n_neighbors=n_neighbors
+        )
+
+        results = []
+        for dist, idx in zip(distances.flatten()[1:], indices.flatten()[1:]):
+            similarity = round(float(1 - dist), 4)
+            results.append({
+                "title": self.book_titles[idx],
+                "cosine_similarity": similarity
+            })
+        return results
+recommender = BookRecommention() 
+
+@app.get("/") 
+def health_check():
+    return {"status":"online", "avaliable_books": recommender.book_title}
+ 
+
+@app.get("/recommend/{book_title}",response_model= RecommendationResponse) 
+def recommention(book_title:,top_k: int= 3):
+    try:
+       recs recommender.recommand(book_title, top_k=top_k) 
+       return
+RecommentionResponse(quaried_book = book_title,recommentionsr= recs) 
+    except ValueError as e:
+       raise HTTPException(status_code=404,detail=str(e)) 
