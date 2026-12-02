@@ -10,7 +10,7 @@ from sklearn.neighbors import NearestNeighbors
 app= FastApi(
       title="Book Recommention Engine API", 
       description="Collabrative RestAPI using space matrix& Cosine KNN", 
-      version="1.0.0"
+      version="1.0.0" 
 ) 
 
 
